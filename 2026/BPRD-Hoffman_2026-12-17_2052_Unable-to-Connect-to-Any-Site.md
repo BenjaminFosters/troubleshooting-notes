@@ -64,9 +64,9 @@ Checking the time—13:42 UTC—it does more-less correlate with the time I star
 
 Realizing the problem with single DNS architecture, I decided to add Cloudflare DoT to the Global Setting.
 
-Fedora Linux 45 Workstation uses `systemd-resolved` for DNS resolving, and there's a [guide](https://wiki.archlinux.org/title/Systemd-resolved#DNS_over_TLS) on how to add DoH System Wide in `systemd-resolved`-based system.
+Fedora Linux 45 Workstation uses `systemd-resolved` for DNS resolving, and there's a [guide](https://wiki.archlinux.org/title/Systemd-resolved#DNS_over_TLS) on how to add DoT System Wide in `systemd-resolved`-based system.
 
-For me, it means adding `1.1.1.1#one.one.one.one 1.0.0.1#one.one.one.one` to the existing entry.
+For me, it means adding `1.1.1.1#one.one.one.one 1.0.0.1#one.one.one.one` to the existing entry which is located in `/etc/systemd/resolved.conf.d/dns_over_tls.conf`.
 
 ```bash
 [Resolve]
@@ -74,7 +74,7 @@ DNS=94.140.14.14#dns.adguard-dns.com 94.140.15.15#dns.adguard-dns.com 1.1.1.1#on
 DNSOverTLS=true
 ```
 
-After that, restart systemd-resolve by using `sudo systemctl restart systemd-resolved` and confirm if Cloudflare DoT is in place by running `resolvectl status`. I can confirm it was added.
+After that, restart systemd-resolved by using `sudo systemctl restart systemd-resolved` and confirm if Cloudflare DoT is in place by running `resolvectl status`. I can confirm it was added.
 
 ```bash
 > resolvectl status
@@ -85,10 +85,15 @@ Current DNS Server: 1.1.1.1#one.one.one.one
        DNS Servers: 94.140.14.14#dns.adguard-dns.com 94.140.15.15#dns.adguard-dns.com 1.1.1.1#one.one.one.one 1.0.0.1#one.one.one.one
 ```
 
-You can see that the DNS Server automatically switched to Cloudflare's, that's because `systemd-resolve` can't connect to the AdGuard one.
+You can see that the DNS Server automatically switched to Cloudflare's, that's because `systemd-resolved` can't connect to the AdGuard one.
 
 A final test is by `ping google.com` which I got a reply and testing services that failed earlier. **It works.**
 
 # What I Learned?
 
 DNS Servers are servers, and server can and will go wrong. As I learned from this, it's important to have a redundancy. In this case, I have AdGuard DNS + Cloudflare DNS, both running as DoT.
+
+The catch is that the adblocking capability offered by AdGuard DNS may or not work. The better long term solution for blocking unwanted traffic are to use:
+
+- AdGuard Home DNS server running as Localhost on `127.0.0.1` & `::1`
+- or to use [Safing Portmaster](https://safing.io/), which is easier to configure.
